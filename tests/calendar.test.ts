@@ -4,6 +4,7 @@ import {
   calendarText,
   moveCalendarMeal,
   planCalendar,
+  recentCalendar,
 } from "../src/domain/calendar";
 import { initialState } from "../src/domain/model";
 
@@ -139,4 +140,34 @@ test("planning keeps exactly seven dates with multiple meals and no duplicate ID
   expect(planned[days[1]].mealIds).toEqual(["meal-1", "meal-8"]);
   expect(Object.values(planned).flatMap((day) => day.mealIds)).toHaveLength(9);
   expect(planCalendar(planned, [], days)).toEqual(planned);
+});
+
+test("planning the week keeps the days the shopper chose and spares leftovers days", () => {
+  const days = calendarDays(new Date(2026, 9, 9));
+  const calendar = {
+    [days[0]]: { mealIds: [], leftovers: true },
+    [days[4]]: { mealIds: ["soup"], leftovers: false },
+    // A meal of an earlier list no longer takes up its day.
+    [days[1]]: { mealIds: ["gone"], leftovers: false },
+  };
+  const planned = planCalendar(calendar, ["pasta", "soup", "pie"], days);
+  expect(planned[days[4]].mealIds).toEqual(["soup"]);
+  expect(planned[days[0]]).toEqual({ mealIds: [], leftovers: true });
+  expect(planned[days[1]].mealIds).toEqual(["gone", "pasta"]);
+  expect(planned[days[2]].mealIds).toEqual(["pie"]);
+  expect(planCalendar(planned, ["pasta", "soup", "pie"], days)).toEqual(
+    planned,
+  );
+});
+
+test("days long past leave the saved week plan", () => {
+  const day = { mealIds: [], leftovers: true };
+  expect(
+    Object.keys(
+      recentCalendar(
+        { "2026-01-02": day, "2026-11-06": day, "2026-12-31": day },
+        new Date(2026, 11, 31),
+      ),
+    ),
+  ).toEqual(["2026-11-06", "2026-12-31"]);
 });

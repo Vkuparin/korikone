@@ -66,15 +66,41 @@ export function moveCalendarMeal(
   return next;
 }
 
-/** Distribute all current cooked meals over seven dates, including more than seven meals. */
+/**
+ * Gives every meal without a day one of these days. Days the shopper already chose stay; the
+ * others fill the emptiest days first, and a leftovers day only when every day is one.
+ */
 export function planCalendar(
   calendar: MealCalendar,
   mealIds: string[],
   days: string[],
 ): MealCalendar {
-  if (!days.length) return calendar;
-  return [...new Set(mealIds)].reduce(
-    (next, id, index) => moveCalendarMeal(next, id, days[index % days.length]),
-    calendar,
+  const cooking = days.filter((day) => !calendar[day]?.leftovers);
+  const open = cooking.length ? cooking : days;
+  if (!open.length) return calendar;
+  const placed = new Set(days.flatMap((day) => calendar[day]?.mealIds ?? []));
+  const wanted = new Set(mealIds);
+  const meals = (from: MealCalendar, day: string) =>
+    (from[day]?.mealIds ?? []).filter((id) => wanted.has(id)).length;
+  return [...wanted]
+    .filter((id) => !placed.has(id))
+    .reduce((next, id) => {
+      const day = open.reduce((best, candidate) =>
+        meals(next, candidate) < meals(next, best) ? candidate : best,
+      );
+      return moveCalendarMeal(next, id, day);
+    }, calendar);
+}
+
+/** The week plan without days that passed over eight weeks ago; nothing shows them any more. */
+export function recentCalendar(
+  calendar: MealCalendar,
+  now = new Date(),
+): MealCalendar {
+  const oldest = calendarDays(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - 56, 12),
+  )[0];
+  return Object.fromEntries(
+    Object.entries(calendar).filter(([date]) => date >= oldest),
   );
 }

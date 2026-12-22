@@ -7,6 +7,7 @@ import {
   calendarText,
   moveCalendarMeal,
   planCalendar,
+  recentCalendar,
   type MealCalendar,
 } from "../domain/calendar";
 
@@ -58,7 +59,10 @@ export function MealCalendarView({
     if (locked) return false;
     setSaving(true);
     try {
-      const ok = await save({ ...state, calendar });
+      const ok = await save({
+        ...state,
+        calendar: recentCalendar(calendar),
+      });
       if (ok && focus) pendingFocus.current = focus;
       return ok;
     } finally {
@@ -163,6 +167,7 @@ export function MealCalendarView({
   const onVisibleDate = new Set(
     days.flatMap((date) => state.calendar[date]?.mealIds ?? []),
   );
+  const unscheduled = meals.filter((meal) => !onVisibleDate.has(meal.id));
   return (
     <section>
       <h1>{tr("Viikkosuunnitelma", "Meal schedule")}</h1>
@@ -180,7 +185,7 @@ export function MealCalendarView({
       </p>
       <div className="actions">
         <button
-          disabled={locked || !meals.length}
+          disabled={locked || !unscheduled.length}
           onClick={() =>
             void persist(
               planCalendar(
@@ -219,9 +224,12 @@ export function MealCalendarView({
         onDrop={(event) => drop(event, null)}
       >
         <h2>{tr("Ei päivää", "Unscheduled")}</h2>
-        {meals
-          .filter((meal) => !onVisibleDate.has(meal.id))
-          .map((meal) => mealButton(meal, null))}
+        {unscheduled.map((meal) => mealButton(meal, null))}
+        {meals.length > 0 && !unscheduled.length && (
+          <p className="muted">
+            {tr("Kaikilla aterioilla on päivä.", "Every meal has a day.")}
+          </p>
+        )}
       </div>
       <div className="schedule-grid">
         {days.map((date) => (
