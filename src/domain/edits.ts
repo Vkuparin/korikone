@@ -5,6 +5,7 @@ import {
 } from "./merchandise";
 import { z } from "zod";
 import { inferredClassification } from "./categories";
+import { returningQuantities } from "./groceries";
 import {
   ingredientSchema,
   recipeSchema,
@@ -630,11 +631,14 @@ export function applyEdits(
           ? (row?.classification ?? known?.classification)
           : inferredClassification(name, "model-assumed");
       const previous = next.extras.filter((i) => requirementKey(i) === key);
+      const returning = next.removed.includes(key);
       const extra = ingredientSchema.safeParse({
         id,
         name,
         unit,
-        amount: previous.reduce((sum, i) => sum + i.amount, amount),
+        amount: returning
+          ? amount
+          : previous.reduce((sum, i) => sum + i.amount, amount),
         ...(classification ? { classification } : {}),
         ...(merchandise ? { merchandise } : {}),
       });
@@ -643,13 +647,16 @@ export function applyEdits(
         ...next.extras.filter((i) => requirementKey(i) !== key),
         extra.data,
       ];
+      next.removed = next.removed.filter((k) => k !== key);
+      // A removed row returns with exactly this amount, not with what it held before.
+      if (returning)
+        next.quantities = returningQuantities(next, key, amount, now);
       // An explicit row quantity otherwise masks the addition.
-      if (next.quantities[key] !== undefined) {
+      else if (next.quantities[key] !== undefined) {
         const total = next.quantities[key] + amount;
         if (total > 10_000_000) throw new EditError("invalidEdit", index);
         next.quantities[key] = total;
       }
-      next.removed = next.removed.filter((k) => k !== key);
       applied.push({
         op: operation.op,
         targetId: rowTargetId(key),
@@ -713,7 +720,7 @@ export function applyEdits(
         extra.data,
       ];
       next.removed = next.removed.filter((k) => k !== key);
-      delete next.quantities[key];
+      next.quantities = returningQuantities(next, key, amount, now);
       applied.push({
         op: operation.op,
         targetId: rowTargetId(key),

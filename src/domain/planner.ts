@@ -61,11 +61,16 @@ export function requirements(
       return;
     const previous = result.get(key);
     if (previous) {
+      // A source without category metadata makes no claim, so it joins the row that has it.
       if (
+        previous.classification &&
+        item.classification &&
         classificationKey(previous.classification) !==
-        classificationKey(item.classification)
+          classificationKey(item.classification)
       )
         throw new Error("conflictingRequirement");
+      if (!previous.classification && item.classification)
+        previous.classification = item.classification;
       previous.amount += item.amount;
       previous.sources.push(...item.sources);
     } else result.set(key, { ...item, sources: [...item.sources] });

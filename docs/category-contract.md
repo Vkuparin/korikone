@@ -27,7 +27,7 @@ An explicit claim requires `sourceEvidenceSchema`: `start`, `end` and `quote`. O
 
 If output omits classification, `inferredClassification(name, provenance)` supplies recognized hints as model-assumed for direct groceries or recipe-inferred for recipe ingredients. Thus “Naudan jauheliha” inferred from a generic request records an assumed beef qualifier. The prompt now tells the model to keep generic groceries generic. Hints never become explicit constraints. Category recognition alone does not authorize a candidate; protected garlic, seasoning and ready-meal rules still belong to suitability checks.
 
-`classificationKey` excludes evidence offsets but includes category and qualifier values/provenance. `validateDraft` reuses ingredient identities only for matching names, units and classification keys; conflicting metadata gets a distinct ID. `requirements` preserves the field and rejects incompatible classifications sharing a manually supplied ID instead of dropping one. Existing unannotated aggregation stays unchanged.
+`classificationKey` excludes evidence offsets but includes category and qualifier values/provenance. `validateDraft` reuses ingredient identities only for matching names, units and classification keys; conflicting metadata gets a distinct ID. `requirements` preserves the field and rejects incompatible classifications sharing a manually supplied ID instead of dropping one. Existing unannotated aggregation stays unchanged. A source without a classification makes no claim: it joins a row that has one, and the row keeps the classification (B8.2).
 
 ## Dependent contracts
 

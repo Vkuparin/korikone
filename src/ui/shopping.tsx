@@ -9,6 +9,7 @@ import { priceAlternatives, purchasable } from "../domain/matching";
 import { packageAmount } from "../domain/package-content";
 import { comparePriceAlternative } from "../domain/price-ranking";
 import { currentOffer } from "../domain/prices";
+import { addStaple } from "../domain/groceries";
 import { matchingReasonLabel } from "./matching-reasons";
 import { GroupedReview } from "./grouped-review";
 import { RowCorrection } from "./row-correction";
@@ -2466,22 +2467,7 @@ export function ShoppingWorkspace({
                     key={s.id}
                     className="chip"
                     disabled={busy}
-                    onClick={() =>
-                      void save({
-                        ...state,
-                        staples: state.staples.map((item) =>
-                          item.id === s.id
-                            ? { ...item, enabled: true, lastPurchased: null }
-                            : item,
-                        ),
-                        skipped: state.skipped.filter(
-                          (k) => k !== `${s.id}:${s.unit}`,
-                        ),
-                        removed: state.removed.filter(
-                          (k) => k !== `${s.id}:${s.unit}`,
-                        ),
-                      })
-                    }
+                    onClick={() => void save(addStaple(state, s.id))}
                   >
                     + {s.name} {s.amount} {unitLabel(s.unit, state.language)}
                   </button>

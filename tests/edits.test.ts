@@ -399,7 +399,8 @@ test("items add to shared rows, restore removed rows and keep the at-home marker
     { now },
   );
   expect(next.removed).toEqual([]);
-  expect(amounts(next)["tomato:g"]).toBe(1200);
+  // The removed row returns with the stated amount, whatever the dish still asks for.
+  expect(amounts(next)["tomato:g"]).toBe(400);
   expect(next.quantities["potato:g"]).toBe(2500);
   expect(next.skipped).toEqual(["carrot:g"]);
   expect(amounts(next, true)["carrot:g"]).toBe(500);
@@ -417,6 +418,24 @@ test("items add to shared rows, restore removed rows and keep the at-home marker
       ],
     },
   });
+});
+
+test("a stated amount of a removed grocery is exactly what its row holds", () => {
+  const state = plan();
+  state.removed = ["tomato:g"];
+  const { state: next, applied } = applyEdits(
+    state,
+    batch([
+      {
+        op: "setItem",
+        name: "Tomaattimurska",
+        quantity: { kind: "amount", amount: 400, unit: "g" },
+      },
+    ]),
+    { now },
+  );
+  expect(amounts(next)["tomato:g"]).toBe(400);
+  expect(applied).toMatchObject([{ op: "setItem", before: 0, after: 400 }]);
 });
 
 test("at-home, removal and quantity edits change only their own rows", () => {

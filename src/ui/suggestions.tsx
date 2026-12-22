@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { Snapshot } from "../application/service";
 import type { AppState } from "../domain/model";
+import { knownGrocery } from "../domain/groceries";
 import type { Insights } from "./insights";
 
 type Suggestion = Insights["suggestions"][number];
@@ -49,13 +50,19 @@ export function RecurringSuggestions({
           suggestion={s}
           busy={busy}
           onAccept={async (amount, unit) => {
+            const name = s.name ?? s.label;
+            const known = knownGrocery(state, name, unit);
             const ok = await save({
               ...state,
               staples: [
                 ...state.staples,
                 {
-                  id: crypto.randomUUID(),
-                  name: s.name ?? s.label,
+                  // The same grocery in a recipe or on the list shares its row with this item.
+                  id:
+                    known && !state.staples.some((item) => item.id === known.id)
+                      ? known.id
+                      : crypto.randomUUID(),
+                  name,
                   amount,
                   unit,
                   everyDays: Math.min(

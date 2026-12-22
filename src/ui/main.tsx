@@ -15,11 +15,12 @@ import type {
 import { subscribeAppearance } from "./appearance";
 import {
   initialState,
-  parseAmount,
   type AppState,
+  type Ingredient,
   type Recipe,
   type Unit,
 } from "../domain/model";
+import { editedIngredient, sameGroceryName } from "../domain/groceries";
 import { ShoppingWorkspace, type ComposerProgress } from "./shopping";
 import { planningActivityPending } from "./planning-status";
 import { en, fi, unitLabel, type Key } from "./i18n";
@@ -1141,6 +1142,7 @@ function App() {
                   <RecipeForm
                     key={editing.id}
                     recipe={editing}
+                    state={state}
                     t={t}
                     language={state.language}
                     onCancel={() => {
@@ -1266,22 +1268,23 @@ function App() {
                     e.preventDefault();
                     const form = new FormData(e.currentTarget);
                     try {
-                      const name = String(form.get("name"));
-                      const unit = String(form.get("unit")) as Unit;
                       const item = {
-                        id:
-                          editingStaple?.id ??
-                          name.trim().toLocaleLowerCase("fi"),
-                        name,
-                        unit,
-                        amount: parseAmount(String(form.get("amount")), unit),
+                        ...editedIngredient(state, editingStaple, {
+                          name: String(form.get("name")),
+                          amount: String(form.get("amount")),
+                          unit: String(form.get("unit")) as Unit,
+                        }),
                         everyDays: Number(form.get("days")),
                         lastPurchased: editingStaple?.lastPurchased ?? null,
                         enabled: editingStaple?.enabled ?? true,
                       };
                       if (
-                        !editingStaple &&
-                        state.staples.some((s) => s.id === item.id)
+                        state.staples.some(
+                          (s) =>
+                            s.id !== editingStaple?.id &&
+                            (s.id === item.id ||
+                              sameGroceryName(s.name, item.name)),
+                        )
                       ) {
                         setError("duplicateStaple");
                         return;
@@ -1291,7 +1294,7 @@ function App() {
                           ...state,
                           staples: editingStaple
                             ? state.staples.map((s) =>
-                                s.id === item.id ? item : s,
+                                s.id === editingStaple.id ? item : s,
                               )
                             : [...state.staples, item],
                         })
@@ -1464,53 +1467,54 @@ function RecipeImport({
 }
 function RecipeForm({
   recipe,
+  state,
   t,
   language,
   onSave,
   onCancel,
 }: {
   recipe: Recipe;
+  state: AppState;
   t: (key: Key) => string;
   language: string;
   onSave: (recipe: Recipe) => void;
   onCancel: () => void;
 }) {
-  const [rows, setRows] = useState(
-    recipe.ingredients.map((i) => ({
-      ...i,
-      raw: String(i.amount),
-      inputUnit: i.unit as Unit | "kg" | "l",
+  // `key` follows the line itself: removing one line must not move another onto its ingredient.
+  const [rows, setRows] = useState(() =>
+    recipe.ingredients.map((original) => ({
+      key: crypto.randomUUID() as string,
+      original: original as Ingredient | undefined,
+      name: original.name,
+      amount: String(original.amount),
+      unit: original.unit as Unit | "kg" | "l",
     })),
   );
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<Key | null>(null);
   const u = (unit: string) => unitLabel(unit, language);
+  const change = (key: string, next: Partial<(typeof rows)[number]>) =>
+    setRows(rows.map((r) => (r.key === key ? { ...r, ...next } : r)));
   return (
     <form
       className="card form"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
+        if (!rows.length) return setError("ingredientsMissing");
         try {
-          if (!rows.length) throw new Error();
+          const ingredients = rows.map((row) =>
+            editedIngredient(state, row.original, row),
+          );
+          setError(null);
           onSave({
             ...recipe,
             name: String(data.get("name")),
             servings: Number(data.get("servings")),
             instructions: String(data.get("instructions")),
-            ingredients: rows.map((row) => ({
-              id: row.id,
-              name: row.name,
-              amount: parseAmount(row.raw, row.inputUnit),
-              unit:
-                row.inputUnit === "kg"
-                  ? "g"
-                  : row.inputUnit === "l"
-                    ? "ml"
-                    : row.inputUnit,
-            })),
+            ingredients,
           });
         } catch {
-          setError(true);
+          setError("invalidQuantity");
         }
       }}
     >
@@ -1530,60 +1534,32 @@ function RecipeForm({
         />
       </label>
       <h2>{t("ingredients")}</h2>
-      {rows.map((row, index) => (
-        <div className="inline" key={index}>
+      {rows.map((row) => (
+        <div className="inline" key={row.key}>
           <label>
             {t("name")}
             <input
               value={row.name}
+              maxLength={100}
               required
-              onChange={(e) =>
-                setRows(
-                  rows.map((r, i) =>
-                    i === index
-                      ? {
-                          ...r,
-                          name: e.target.value,
-                          id:
-                            recipe.ingredients[index]?.id ??
-                            e.target.value.toLocaleLowerCase("fi"),
-                        }
-                      : r,
-                  ),
-                )
-              }
+              onChange={(e) => change(row.key, { name: e.target.value })}
             />
           </label>
           <label>
             {t("amount")}
             <input
               inputMode="decimal"
-              value={row.raw}
+              value={row.amount}
               required
-              onChange={(e) =>
-                setRows(
-                  rows.map((r, i) =>
-                    i === index ? { ...r, raw: e.target.value } : r,
-                  ),
-                )
-              }
+              onChange={(e) => change(row.key, { amount: e.target.value })}
             />
           </label>
           <label>
             {t("unit")}
             <select
-              value={row.inputUnit}
+              value={row.unit}
               onChange={(e) =>
-                setRows(
-                  rows.map((r, i) =>
-                    i === index
-                      ? {
-                          ...r,
-                          inputUnit: e.target.value as typeof row.inputUnit,
-                        }
-                      : r,
-                  ),
-                )
+                change(row.key, { unit: e.target.value as typeof row.unit })
               }
             >
               {["g", "kg", "ml", "l", "pcs"].map((unit) => (
@@ -1596,7 +1572,7 @@ function RecipeForm({
           <button
             type="button"
             className="text"
-            onClick={() => setRows(rows.filter((_, i) => i !== index))}
+            onClick={() => setRows(rows.filter((r) => r.key !== row.key))}
           >
             {t("remove")}
           </button>
@@ -1609,12 +1585,11 @@ function RecipeForm({
           setRows([
             ...rows,
             {
-              id: crypto.randomUUID(),
+              key: crypto.randomUUID(),
+              original: undefined,
               name: "",
-              amount: 1,
+              amount: "",
               unit: "g",
-              raw: "",
-              inputUnit: "g",
             },
           ])
         }
@@ -1625,7 +1600,7 @@ function RecipeForm({
         {t("instructions")}
         <textarea name="instructions" defaultValue={recipe.instructions} />
       </label>
-      {error && <p role="alert">{t("invalidQuantity")}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <div className="actions">
         <button>{t("save")}</button>
         <button type="button" className="secondary" onClick={onCancel}>
