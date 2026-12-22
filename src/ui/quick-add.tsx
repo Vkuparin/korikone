@@ -95,10 +95,7 @@ export function QuickAdd({
           ref={item}
           id="quick-add-item"
           name="item"
-          placeholder={tr(
-            "Lisää tuote, esim. kahvi",
-            "Add a grocery, e.g. coffee",
-          )}
+          placeholder={tr("Lisää tuote", "Add grocery")}
           required
           maxLength={200}
           aria-invalid={nameError || undefined}

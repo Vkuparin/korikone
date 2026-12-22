@@ -33,7 +33,14 @@ test("at 1366×768 the list panel shows at least three whole rows and the transf
       panel.getByRole("button", { name: "Tyhjennä lista" }),
     ).toBeVisible();
     await expect(panel.locator(".list-menu .product-preference")).toBeVisible();
+    // The menu closes on Escape, with focus back on it, and on a click elsewhere (B8.6).
+    await page.keyboard.press("Escape");
+    await expect(panel.locator(".list-menu-items")).toBeHidden();
+    await expect(panel.locator(".list-menu > summary")).toBeFocused();
     await panel.locator(".list-menu > summary").click();
+    await expect(panel.locator(".list-menu-items")).toBeVisible();
+    await page.locator("h1").first().click();
+    await expect(panel.locator(".list-menu-items")).toBeHidden();
     await expect(
       panel.getByRole("button", { name: "Viimeistele lista tekoälykentässä" }),
     ).toBeVisible();

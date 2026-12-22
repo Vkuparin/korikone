@@ -1542,6 +1542,7 @@ function RecipeForm({
               value={row.name}
               maxLength={100}
               required
+              autoFocus={!row.original}
               onChange={(e) => change(row.key, { name: e.target.value })}
             />
           </label>

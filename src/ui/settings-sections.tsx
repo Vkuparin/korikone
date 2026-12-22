@@ -301,10 +301,11 @@ export function DataSettings({
         />
         <p>
           {fi
-            ? "Tai liitä ostosrivit tekstinä alle. Teksti säilyy sellaisenaan, kunnes tuot sen kuiteiksi. Skannattu PDF tarvitsee tekstintunnistuksen (OCR)."
-            : "Or paste purchase lines as text below. The text is kept unchanged until you import it as receipts. Scanned PDFs need OCR."}
+            ? "Tai liitä ostosrivit tekstinä alle. Teksti säilyy sellaisenaan, kunnes tuot sen kuiteiksi."
+            : "Or paste purchase lines as text below. The text is kept unchanged until you import it as receipts."}
         </p>
         <form
+          className="form"
           onSubmit={async (e) => {
             e.preventDefault();
             setSaved(false);

@@ -308,6 +308,17 @@ label select,
 label textarea {
   margin-top: 6px;
 }
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--kk-border);
+  border-radius: 8px;
+}
+legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
 input[type="number"] {
   max-width: 120px;
 }
@@ -1400,6 +1411,11 @@ body:has(.app-main) .demo {
 .grocery-description small.warning {
   color: var(--kk-warning);
 }
+.grocery-description .row-reason,
+.grocery-description .pack-offer {
+  margin: 2px 0 4px;
+  font-size: 13px;
+}
 .row-details .candidate-name {
   grid-column: 1 / -1;
   overflow-wrap: anywhere;
@@ -1523,6 +1539,13 @@ body:has(.app-main) .demo {
 }
 .empty-list p {
   font-size: 14px;
+}
+.calendar-unscheduled {
+  margin-top: 16px;
+}
+.calendar-unscheduled .calendar-meal {
+  display: inline-flex;
+  margin-right: 10px;
 }
 .schedule-grid {
   display: grid;
@@ -1736,6 +1759,13 @@ body:has(.app-main) > #root > .progress {
 .chain p {
   margin: 2px 0;
 }
+.chain > div:first-child {
+  flex: 1 1 16rem;
+}
+.chain > .actions {
+  align-items: center;
+  margin: 0;
+}
 .chain .badge {
   margin-left: 8px;
   font-size: 0.8em;
@@ -1858,8 +1888,7 @@ body:has(.app-main) > #root > .progress {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--kk-border);
+  padding: 12px;
   align-items: center;
 }
 .row-details .candidate small {
@@ -1887,12 +1916,15 @@ body:has(.app-main) > #root > .progress {
 .row-details .pack-size {
   grid-column: 1 / -1;
   display: flex;
-  gap: 4px;
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
 }
 .row-details .pack-size input {
   width: 72px;
+}
+.row-details .pack-size select {
+  width: auto;
 }
 .demo-controls {
   font-size: 11px;
@@ -2031,6 +2063,9 @@ body:has(.app-main) > #root > .progress {
 .store-page {
   display: grid;
   gap: 8px;
+}
+.store-page > button {
+  justify-self: start;
 }
 .store-toolbar {
   display: flex;
@@ -2428,8 +2463,25 @@ nav button {
 .proposal-assumptions {
   margin: 0 0 12px;
 }
+.proposal-assumptions details {
+  padding: 0;
+}
+.proposal-assumptions summary {
+  margin: 0;
+  cursor: pointer;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 .proposal-assumptions h3 {
-  margin: 0 0 6px;
+  display: inline;
+  margin: 0 4px 0 0;
+  font-size: 14px;
+}
+.proposal-assumptions details[open] > summary > span {
+  display: none;
+}
+.proposal-assumptions details[open] > summary {
+  margin-bottom: 6px;
 }
 .proposal-assumptions ul {
   display: grid;
@@ -2753,4 +2805,5 @@ nav .update-notice button {
 }
 .shopping-panel .row-name {
   font-size: 16px;
+  text-wrap: pretty;
 }

@@ -1623,7 +1623,9 @@ export class Service {
           ({ intent, requirementKeys }) =>
             intent.quantity?.provenance === "assumed" &&
             requirementKeys.length === 1 &&
-            !this.state.removed.includes(requirementKeys[0])
+            !this.state.removed.includes(requirementKeys[0]) &&
+            // An amount the shopper set is no longer an assumption.
+            this.state.quantities[requirementKeys[0]] === undefined
               ? [
                   {
                     requirementKey: requirementKeys[0],

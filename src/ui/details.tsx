@@ -180,9 +180,12 @@ export function RowDetails({
             ` · ${t("deposit")} ${money(product.deposit)}`}
         </p>
       ) : (
-        <p className="warning">
-          {t(line.candidates.length ? "noSelection" : "noCandidates")}
-        </p>
+        // "The store search found no alternatives" already says that there is nothing to choose.
+        line.matching?.reason !== "empty-search" && (
+          <p className="warning">
+            {t(line.candidates.length ? "noSelection" : "noCandidates")}
+          </p>
+        )
       )}
       {cheaper && (
         <AlternativeSummary
@@ -437,6 +440,7 @@ function PackSizeForm({
             : "Confirm the number of cubes in the package."}
         </p>
       )}
+      <span aria-hidden="true">{t("packSizeAmount")}</span>
       <input
         type="number"
         min={1}

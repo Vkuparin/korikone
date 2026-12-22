@@ -50,7 +50,14 @@ for (const language of ["fi", "en"] as const) {
         name: tr("Mitä oletin", "What I assumed"),
       });
       await expect(panel).toBeVisible();
-      await expect(panel).toContainText("Perunamuusi");
+      // One line names the assumptions, so the groceries stay in view; opening it shows them.
+      await expect(panel.locator("summary")).toContainText(
+        /Uunimakkara \+ Perunamuusi · maitoa 1000\s(ml)/,
+      );
+      await expect(
+        panel.getByText(tr("oletin 1000 ml", "assumed 1000 ml")),
+      ).toBeHidden();
+      await panel.locator("summary").click();
       await expect(panel).toContainText(
         tr("oletin 1000 ml", "assumed 1000 ml"),
       );
@@ -67,11 +74,10 @@ for (const language of ["fi", "en"] as const) {
           name: `${tr("Näytä tuotteet", "Show products")}: maitoa`,
         })
         .click();
-      await expect(
-        page
-          .locator('[data-row-key="milk:ml"] .candidates, .candidates')
-          .first(),
-      ).toBeVisible();
+      const details = page.locator(".row-details");
+      await expect(details.locator(".candidates")).toBeVisible();
+      // The details open where the shopper can see them, not below the list's edge.
+      await expect(details).toBeInViewport({ ratio: 0.9 });
 
       // Change the side through the composer, focused on its dish; other rows stay as quoted.
       const before = planned.basket.filter(

@@ -10,6 +10,7 @@ import { packageAmount } from "../domain/package-content";
 import { comparePriceAlternative } from "../domain/price-ranking";
 import { currentOffer } from "../domain/prices";
 import { addStaple } from "../domain/groceries";
+import { listSection, type ListSection } from "../domain/list-sections";
 import { matchingReasonLabel } from "./matching-reasons";
 import { GroupedReview } from "./grouped-review";
 import { RowCorrection } from "./row-correction";
@@ -74,6 +75,19 @@ import { LinkReview, transferSignal } from "./purchase-links";
 import { RepeatButton, RepeatSummary } from "./repeat";
 import type { SettingsSection } from "./settings-contract";
 
+/** A request as the shopper wrote it, without the sentence punctuation that came along. */
+const plainLabel = (label: string) => label.replace(/[\s.,;:]+$/, "");
+/** Brings a row with its open details into view, from its top when it is taller than the list. */
+function revealRow(key: string) {
+  const row = document.querySelector<HTMLElement>(
+    `[data-row-key="${CSS.escape(key)}"]`,
+  );
+  const space = row?.closest(".shopping-rows")?.clientHeight ?? innerHeight;
+  row?.scrollIntoView({
+    block: row.offsetHeight > space ? "start" : "nearest",
+  });
+  return row;
+}
 const editUnit = (unit: string | undefined, fi: boolean) =>
   unit === "pcs" ? (fi ? "kpl" : "pcs") : (unit ?? "");
 
@@ -689,6 +703,11 @@ export function ShoppingWorkspace({
   const [transferring, setTransferring] = useState(false);
   // The list row whose details are open.
   const [opened, setOpened] = useState<string | null>(null);
+  // Details open under their row, which may be at the edge of the list or far from the button
+  // that opened them: bring them into view.
+  useEffect(() => {
+    if (opened) revealRow(opened);
+  }, [opened]);
   // The list column is as tall as the window below its current top, so the total and
   // transfer bar at its bottom stays in view however far the page is scrolled.
   useEffect(() => {
@@ -1140,6 +1159,21 @@ export function ShoppingWorkspace({
   // Clear list opens the same New list confirmation (B6.11); focus goes back where it came from.
   const clearListButton = useRef<HTMLButtonElement>(null);
   const listMenu = useRef<HTMLDetailsElement>(null);
+  /** The menu closes like any other: after an action, on Escape and on a click elsewhere. */
+  const closeListMenu = () => {
+    const menu = listMenu.current;
+    if (!menu?.open) return;
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  };
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      const menu = listMenu.current;
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
   const confirmOpener = useRef<HTMLElement | null>(null);
   const newListFromHistory = useRef<string | null>(null);
   const openNewList = (opener: HTMLElement | null) => {
@@ -1494,25 +1528,17 @@ export function ShoppingWorkspace({
       evening: tr("Iltapalat", "Evening food"),
       snack: tr("Herkut", "Treats"),
     })[kind ?? ""] ?? tr("Ateria", "Meal");
-  const category = (name: string) => {
-    if (/pakast|pizza|jäätelö/i.test(name))
-      return tr("Pakasteet", "Frozen food");
-    if (/\b(?:nakki|liha|broileri|kana(?!nmuna)|lohi|kala)/i.test(name))
-      return tr("Liha ja kala", "Meat and fish");
-    if (/maito|kerma|jogurtti|rahka|voi|juusto|kananmuna/i.test(name))
-      return tr("Maito ja munat", "Dairy and eggs");
-    if (
-      /peruna(?!lastu)|porkkana|sipuli|banaani|omena|sitruuna|tomaatti(?!murska)|kurkku/i.test(
-        name,
-      )
-    )
-      return tr("Hedelmät ja vihannekset", "Fruit and vegetables");
-    if (/suklaa|karkki|lastu|keksi/i.test(name)) return tr("Herkut", "Treats");
-    if (/pasta|kahvi|hiutale|jauho|riisi|tomaattimurska|liemi/i.test(name))
-      return tr("Kuivatuotteet", "Pantry");
-    return tr("Muut ostokset", "Other groceries");
+  const sectionNames: Record<ListSection, string> = {
+    frozen: tr("Pakasteet", "Frozen food"),
+    meat: tr("Liha ja kala", "Meat and fish"),
+    dairy: tr("Maito ja munat", "Dairy and eggs"),
+    produce: tr("Hedelmät ja vihannekset", "Fruit and vegetables"),
+    bakery: tr("Leipä ja leivonnaiset", "Bread and bakery"),
+    treats: tr("Herkut", "Treats"),
+    pantry: tr("Kuivatuotteet", "Pantry"),
+    other: tr("Muut ostokset", "Other groceries"),
   };
-  const categories = [...new Set(all.map((r) => category(r.name)))];
+  const sections = [...new Set(all.map((r) => listSection(r.name)))];
   const saveRecipe = (recipeId: string, servings: number) =>
     save({
       ...state,
@@ -2531,7 +2557,15 @@ export function ShoppingWorkspace({
               </button>
             )}
             {/* B7.1: the list's less frequent actions share one menu, so the rows start higher. */}
-            <details className="list-menu" ref={listMenu}>
+            <details
+              className="list-menu"
+              ref={listMenu}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || !listMenu.current?.open) return;
+                event.stopPropagation();
+                closeListMenu();
+              }}
+            >
               <summary aria-label={tr("Listan toiminnot", "List actions")}>
                 ···
               </summary>
@@ -2567,7 +2601,10 @@ export function ShoppingWorkspace({
                 <button
                   className="text"
                   disabled={busy || !rows.length}
-                  onClick={() => void call("buildBasket")}
+                  onClick={() => {
+                    closeListMenu();
+                    void call("buildBasket");
+                  }}
                 >
                   {tr(
                     "Päivitä tuotteet ja hinnat",
@@ -2576,7 +2613,10 @@ export function ShoppingWorkspace({
                 </button>
                 <button
                   className="text"
-                  onClick={() => void call("exportList")}
+                  onClick={() => {
+                    closeListMenu();
+                    void call("exportList");
+                  }}
                 >
                   {tr("Tallenna tekstinä", "Save as text")}
                 </button>
@@ -2592,7 +2632,7 @@ export function ShoppingWorkspace({
                   }
                   onClick={() => {
                     // Focus returns to the menu, which stays in place when the panel closes.
-                    if (listMenu.current) listMenu.current.open = false;
+                    closeListMenu();
                     openNewList(
                       listMenu.current?.querySelector("summary") ??
                         clearListButton.current,
@@ -2684,81 +2724,106 @@ export function ShoppingWorkspace({
                 className="proposal-assumptions"
                 aria-label={tr("Mitä oletin", "What I assumed")}
               >
-                <h3>{tr("Mitä oletin", "What I assumed")}</h3>
-                <ul>
-                  {snapshot.proposal.sides.map((side) => (
-                    <li key={side.mealId}>
-                      <span>
-                        {tr(
-                          `${side.dish}: lisukkeeksi ${side.side}`,
-                          `${side.dish}: with ${side.side} on the side`,
-                        )}
-                      </span>
-                      <button
-                        className="text"
-                        type="button"
-                        disabled={busy || working || editWorking}
-                        aria-label={`${tr("Muuta lisuketta", "Change the side")}: ${side.dish}`}
-                        onClick={() =>
-                          editWithInstruction(mealTargetId(side.mealId))
-                        }
-                      >
-                        {tr("Muuta lisuketta", "Change the side")}
-                      </button>
-                    </li>
-                  ))}
-                  {snapshot.proposal.quantities.map((assumed) => {
-                    const line = quotesByKey.get(assumed.requirementKey)?.line;
-                    return (
-                      <li key={assumed.requirementKey}>
+                <details>
+                  <summary>
+                    <h3>{tr("Mitä oletin", "What I assumed")}</h3>{" "}
+                    <span>
+                      {[
+                        ...snapshot.proposal.sides.map(
+                          (side) => `${side.dish} + ${side.side}`,
+                        ),
+                        ...snapshot.proposal.quantities.map(
+                          (assumed) =>
+                            `${plainLabel(assumed.label)} ${assumed.amount}\u00a0${unitLabel(assumed.unit, state.language)}`,
+                        ),
+                      ].join(" · ")}
+                    </span>
+                  </summary>
+                  <ul>
+                    {snapshot.proposal.sides.map((side) => (
+                      <li key={side.mealId}>
                         <span>
-                          {assumed.label}: {tr("oletin", "assumed")}{" "}
-                          {assumed.amount}{" "}
-                          {unitLabel(assumed.unit, state.language)}
-                          {" → "}
-                          {line?.product
-                            ? `${line.product.name}${line.total !== null ? ` · ${money(line.total)}` : ""}`
-                            : tr("tuote puuttuu", "no product yet")}
+                          {tr(
+                            `${side.dish}: lisukkeeksi ${side.side}`,
+                            `${side.dish}: with ${side.side} on the side`,
+                          )}
                         </span>
                         <button
                           className="text"
                           type="button"
-                          disabled={busy || !line}
-                          aria-label={`${tr("Näytä tuotteet", "Show products")}: ${assumed.label}`}
-                          onClick={() => setOpened(assumed.requirementKey)}
-                        >
-                          {tr("Näytä tuotteet", "Show products")}
-                        </button>
-                        <button
-                          className="text"
-                          type="button"
                           disabled={busy || working || editWorking}
-                          aria-label={`${tr("Muuta määrää", "Change the amount")}: ${assumed.label}`}
+                          aria-label={`${tr("Muuta lisuketta", "Change the side")}: ${side.dish}`}
                           onClick={() =>
-                            editWithInstruction(
-                              rowTargetId(assumed.requirementKey),
-                            )
+                            editWithInstruction(mealTargetId(side.mealId))
                           }
                         >
-                          {tr("Muuta määrää", "Change the amount")}
+                          {tr("Muuta lisuketta", "Change the side")}
                         </button>
                       </li>
-                    );
-                  })}
-                </ul>
-                <p className="muted">
-                  {tr(
-                    "Oletukset koskevat vain tätä listaa. Mitään ei tallenneta tuleville listoille ilman erillistä valintaasi.",
-                    "Assumptions apply to this list only. Nothing is saved for future lists unless you choose to remember it.",
-                  )}
-                </p>
+                    ))}
+                    {snapshot.proposal.quantities.map((assumed) => {
+                      const line = quotesByKey.get(
+                        assumed.requirementKey,
+                      )?.line;
+                      return (
+                        <li key={assumed.requirementKey}>
+                          <span>
+                            {plainLabel(assumed.label)}:{" "}
+                            {tr("oletin", "assumed")} {assumed.amount}{" "}
+                            {unitLabel(assumed.unit, state.language)}
+                            {" → "}
+                            {line?.product
+                              ? `${line.product.name}${line.total !== null ? ` · ${money(line.total)}` : ""}`
+                              : tr("tuote puuttuu", "no product yet")}
+                          </span>
+                          <button
+                            className="text"
+                            type="button"
+                            disabled={busy || !line}
+                            aria-label={`${tr("Näytä tuotteet", "Show products")}: ${plainLabel(assumed.label)}`}
+                            onClick={() => {
+                              const key = assumed.requirementKey;
+                              setOpened(key);
+                              requestAnimationFrame(() =>
+                                revealRow(key)
+                                  ?.querySelector<HTMLElement>(".row-name")
+                                  ?.focus({ preventScroll: true }),
+                              );
+                            }}
+                          >
+                            {tr("Näytä tuotteet", "Show products")}
+                          </button>
+                          <button
+                            className="text"
+                            type="button"
+                            disabled={busy || working || editWorking}
+                            aria-label={`${tr("Muuta määrää", "Change the amount")}: ${plainLabel(assumed.label)}`}
+                            onClick={() =>
+                              editWithInstruction(
+                                rowTargetId(assumed.requirementKey),
+                              )
+                            }
+                          >
+                            {tr("Muuta määrää", "Change the amount")}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="muted">
+                    {tr(
+                      "Oletukset koskevat vain tätä listaa. Mitään ei tallenneta tuleville listoille ilman erillistä valintaasi.",
+                      "Assumptions apply to this list only. Nothing is saved for future lists unless you choose to remember it.",
+                    )}
+                  </p>
+                </details>
               </section>
             )}
-          {categories.map((cat) => (
-            <section className="grocery-category" key={cat}>
-              <h3>{cat}</h3>
+          {sections.map((section) => (
+            <section className="grocery-category" key={section}>
+              <h3>{sectionNames[section]}</h3>
               {all
-                .filter((r) => category(r.name) === cat)
+                .filter((r) => listSection(r.name) === section)
                 .map((r) => {
                   const key = requirementKey(r);
                   const quote = quotesByKey.get(key);
@@ -2836,41 +2901,6 @@ export function ShoppingWorkspace({
                                 "Mark as already at home: it is left out of the transfer. This is not a purchase and does not change the store basket.",
                               )}
                         </small>
-                        {line?.matching &&
-                          line.matching.status !== "resolved" &&
-                          !(line.packOffer && packOfferRow(r)) && (
-                            <p className="warning">
-                              {matchingReasonLabel(
-                                line.matching.reason,
-                                state.language,
-                              )}
-                            </p>
-                          )}
-                        {line?.packOffer &&
-                          !line.product &&
-                          !home &&
-                          packOfferRow(r) && (
-                            <p className="pack-offer">
-                              <span className="muted">
-                                {tr(
-                                  `Määrä ${r.amount} ${unitLabel(r.unit, state.language)} ei sovi kaupan pakkauksiin.`,
-                                  `${r.amount} ${unitLabel(r.unit, state.language)} does not fit the store's packs.`,
-                                )}
-                              </span>{" "}
-                              <button
-                                type="button"
-                                className="secondary"
-                                disabled={busy}
-                                onClick={() =>
-                                  void takePack(r, line.packOffer!)
-                                }
-                              >
-                                {tr("Ota 1 pakkaus", "Take 1 pack")}:{" "}
-                                {line.packOffer.name} ·{" "}
-                                {money(line.packOffer.price ?? 0)}
-                              </button>
-                            </p>
-                          )}
                         {line ? (
                           <button
                             className="row-name"
@@ -2936,6 +2966,43 @@ export function ShoppingWorkspace({
                             {tr("Tuote puuttuu", "Needs a product")}
                           </small>
                         )}
+                        {/* Why the row needs a choice, under its name: a home row needs none. */}
+                        {line?.matching &&
+                          !home &&
+                          line.matching.status !== "resolved" &&
+                          !(line.packOffer && packOfferRow(r)) && (
+                            <p className="warning row-reason">
+                              {matchingReasonLabel(
+                                line.matching.reason,
+                                state.language,
+                              )}
+                            </p>
+                          )}
+                        {line?.packOffer &&
+                          !line.product &&
+                          !home &&
+                          packOfferRow(r) && (
+                            <p className="pack-offer">
+                              <span className="muted">
+                                {tr(
+                                  `Määrä ${r.amount} ${unitLabel(r.unit, state.language)} ei sovi kaupan pakkauksiin.`,
+                                  `${r.amount} ${unitLabel(r.unit, state.language)} does not fit the store's packs.`,
+                                )}
+                              </span>{" "}
+                              <button
+                                type="button"
+                                className="secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  void takePack(r, line.packOffer!)
+                                }
+                              >
+                                {tr("Ota 1 pakkaus", "Take 1 pack")}:{" "}
+                                {line.packOffer.name} ·{" "}
+                                {money(line.packOffer.price ?? 0)}
+                              </button>
+                            </p>
+                          )}
                         {!home && merchandiseIntent && (
                           <MerchandiseRow
                             language={state.language}
@@ -3194,17 +3261,19 @@ export function ShoppingWorkspace({
               </p>
               <ul>
                 {unmatchedRequests.map((result) => (
-                  <li key={result.intent.id}>{result.intent.label}</li>
+                  <li key={result.intent.id}>
+                    {plainLabel(result.intent.label)}
+                  </li>
                 ))}
               </ul>
             </section>
           )}
           {all.length > 0 && (
             <div className="list-footer">
-              {state.skipped.length > 0 && (
+              {all.length > rows.length && (
                 <small>
                   {count(
-                    state.skipped.length,
+                    all.length - rows.length,
                     fi,
                     ["tuote kotona, ei mukana", "tuotetta kotona, ei mukana"],
                     ["item at home, excluded", "items at home, excluded"],
