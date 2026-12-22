@@ -3224,6 +3224,7 @@ export class Service {
         removed: [],
         quantities: {},
         requestIntents: [],
+        offerBindings: {},
         calendar,
         note: "",
         assumptions: "",

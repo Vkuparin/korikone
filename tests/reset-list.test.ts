@@ -30,6 +30,14 @@ async function fixture(populated = true) {
     state.assumptions = "Neljälle hengelle.";
     state.quantities = { "milk:ml": 3000 };
     state.specifications = { "pasta:g": "Täysjyväpasta" };
+    state.offerBindings = {
+      "milk:ml": {
+        providerId: state.context.providerId,
+        storeId: state.context.storeId,
+        productId: "offer-milk",
+        name: "Tarjousmaito 1 l",
+      },
+    };
     state.calendar = {
       "2026-10-13": { mealIds: ["m-soup"], leftovers: false },
       "2026-10-14": { mealIds: [], leftovers: true },
@@ -90,6 +98,7 @@ test("New list clears the whole current list and its screen state, and keeps eve
     quantities: {},
     specifications: {},
     requestIntents: [],
+    offerBindings: {},
     note: "",
     assumptions: "",
     recurringPaused: true,
