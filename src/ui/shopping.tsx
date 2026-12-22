@@ -77,6 +77,9 @@ import type { SettingsSection } from "./settings-contract";
 
 /** A request as the shopper wrote it, without the sentence punctuation that came along. */
 const plainLabel = (label: string) => label.replace(/[\s.,;:]+$/, "");
+/** Keeps "400 g" on one line in a wrapping product name. */
+const withUnits = (name: string) =>
+  name.replace(/(\d) (?=(?:g|kg|ml|cl|dl|l|kpl|pcs)\b)/g, "$1\u00a0");
 /** Brings a row with its open details into view, from its top when it is taller than the list. */
 function revealRow(key: string) {
   const row = document.querySelector<HTMLElement>(
@@ -2909,7 +2912,7 @@ export function ShoppingWorkspace({
                               setOpened(opened === key ? null : key)
                             }
                           >
-                            {line.product?.name ?? r.name}
+                            {withUnits(line.product?.name ?? r.name)}
                           </button>
                         ) : (
                           <strong>{r.name}</strong>
@@ -3611,6 +3614,19 @@ export function ShoppingWorkspace({
                       {leftOut.join(", ")}
                     </p>
                   )}
+                  {missing.length > 0 && (
+                    <button
+                      type="button"
+                      className="text"
+                      disabled={busy}
+                      onClick={(event) => openReview(event.currentTarget)}
+                    >
+                      {tr(
+                        "Tarkista tuotevaihtoehdot",
+                        "Review product options",
+                      )}
+                    </button>
+                  )}
                   {snapshot.merchandise.manual.length > 0 && (
                     <p>
                       <strong>
@@ -3623,16 +3639,6 @@ export function ShoppingWorkspace({
                     </p>
                   )}
                 </details>
-                {missing.length > 0 && (
-                  <button
-                    type="button"
-                    className="text"
-                    disabled={busy}
-                    onClick={(event) => openReview(event.currentTarget)}
-                  >
-                    {tr("Tarkista tuotevaihtoehdot", "Review product options")}
-                  </button>
-                )}
                 {state.household.budget > 0 &&
                   total > state.household.budget && (
                     <p role="status" className="warning">

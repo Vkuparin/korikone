@@ -378,7 +378,10 @@ export function ConfirmPanel({
       )}
       {journal.uncertain && (
         <p className="warning">
-          {t("uncertain")}: {journal.uncertain}
+          {t("uncertain")}:{" "}
+          {journal.review.targets.find(
+            (target) => target.productId === journal.uncertain,
+          )?.name ?? journal.uncertain}
         </p>
       )}
       {journal.status === "verified" ? (

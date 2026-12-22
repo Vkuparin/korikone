@@ -705,6 +705,18 @@ function App() {
               {t(sectionLabels[errorSettings])}
             </button>
           )}
+          <button
+            className="text error-dismiss"
+            aria-label={
+              state.language === "fi" ? "Piilota ilmoitus" : "Dismiss notice"
+            }
+            onClick={() => {
+              setError("");
+              setErrorSettings(null);
+            }}
+          >
+            ×
+          </button>
         </div>
       )}
       {composerProgress &&

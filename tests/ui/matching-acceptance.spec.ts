@@ -1,3 +1,4 @@
+import { appWindow } from "./app-window";
 import { composer, startNewList, updateName } from "./composer-helper";
 import { test, expect, _electron as electron } from "@playwright/test";
 import { mkdtemp } from "node:fs/promises";
@@ -19,7 +20,7 @@ for (const chain of ["k-ruoka", "s-kaupat"] as const)
     env.KORIKONE_TEST_HIDDEN = "1";
     const app = await electron.launch({ args: ["."], env });
     try {
-      const page = await app.firstWindow();
+      const page = await appWindow(app);
       const state = initialState();
       state.onboarded = state.setupComplete = true;
       state.staples = [];
@@ -91,7 +92,8 @@ for (const chain of ["k-ruoka", "s-kaupat"] as const)
       ).toBeFocused();
       await expect(summary).toContainText("Kerma");
       await expect(summary).toContainText("kahvia");
-      // The review button sits beside the collapsed summary (B7.1).
+      // The review button sits with the products left out, inside the summary (B8.11).
+      await summary.locator("summary").first().click();
       const reviewOptions = page
         .locator(".shopping-total")
         .getByRole("button", {

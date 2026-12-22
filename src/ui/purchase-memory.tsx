@@ -91,8 +91,8 @@ export function PurchaseMemory({
               <br />
               <small className="muted">
                 {tr(
-                  `Kuiteissa ${alias.labels.length} painettua nimeä: ${grounded} luettavaksi kirjoitettu, ${plain} näkyy sellaisenaan tai yleisellä nimellä.`,
-                  `${alias.labels.length} printed names in receipts: ${grounded} written out readably, ${plain} shown as printed or with a general name.`,
+                  `Kuiteissa ${alias.labels.length} painettua nimeä: ${grounded} luettavaksi kirjoitettu, ${plain} näkyy sellaisenaan tai yleisellä nimellä`,
+                  `${alias.labels.length} printed names in receipts: ${grounded} written out readably, ${plain} shown as printed or with a general name`,
                 )}
                 {alias.labels.length > 0 &&
                   `: ${alias.labels
