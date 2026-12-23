@@ -238,13 +238,18 @@ for (const language of ["fi", "en"] as const) {
           ? "Tuote valittu nykyiseen listaan"
           : "Product chosen for the current list",
       );
+      // The rule is saved first and the list is priced again after it, so wait for the prices.
+      await expect
+        .poll(
+          async () =>
+            (await load()).basket.find(
+              (line) => line.requirement.id === "onion",
+            )?.product?.id,
+        )
+        .toBe("onion");
       const approved = await load();
       expect(approved.state.categoryPreferences).toHaveLength(1);
       expect(approved.state.categoryPreferences[0].category).toBe("cream");
-      expect(
-        approved.basket.find((line) => line.requirement.id === "onion")?.product
-          ?.id,
-      ).toBe("onion");
       const coffeeBefore = before.basket.find(
         (line) => line.requirement.id === "coffee",
       )!;
