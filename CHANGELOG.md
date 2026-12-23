@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.11.8 — pre-release, 23 December 2026
+
+- Groceries stay what you typed. Editing a recipe line no longer buys the ingredient it replaced, quick add joins the row already on the list, a removed grocery returns with the amount you ask for, "+ Kahvi" works after a new list, and a new list forgets last week's offer products.
+- More of the list is in view: "Mitä oletin" is one line that opens on click. Product details open where you can see them, the "⋯" menu closes by itself, and bread and minced meat are under their own headings.
+- "Luonnostele viikko" keeps the days you have already chosen.
+- Errors stay in view on long pages and can be closed. An interrupted transfer names the product it is unsure about.
+
+Unsigned Windows x64 installer. Export a backup in Settings before upgrading. [Full list of changes](https://github.com/Vkuparin/korikone/blob/main/docs/release-0.11.8.md#changes-since-v0117)
+
 ## 0.11.7 — pre-release, 19 November 2026
 
 - The grocery name in quick add is typed at the 16 px reading size again.
