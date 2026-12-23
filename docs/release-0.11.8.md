@@ -25,10 +25,10 @@ List, week plan and messages:
 ## Checks
 
 - One full release run on GitHub's Windows runner, on 1285e3b, the same application source as this release ([run](https://github.com/Vkuparin/korikone/actions/runs/51192995472)): build and format check passed, unit tests 1196 of 1196, desktop tests 248 of 256.
-- The 8 failed desktop tests were run again on the same runner, on 1285e3b and on v0.11.7. Every one of them also fails on v0.11.7 there, so none is new. All 8 pass on Linux on both versions.
+- The 8 failed desktop tests were run again on the same runner, on 1285e3b and on v0.11.7. Every one of them also fails on v0.11.7 there, so none is new. All 8 pass on Linux on both versions, and on a Windows PC all but `grouped-review` in one language passed on the first run.
   - `window-state`: the runner's screen is too low for the window position the test asks for.
   - `planning-activity` stage switch, `shopping` multi-dish cancellation and `shopping` composer phases (fi, en): fail the same way on both versions.
-  - `grouped-review` (fi, en) and `polish-layout`: fail on some runs of either version. `grouped-review` reads the list between saving a remembered type and pricing the list again.
+  - `grouped-review` (fi, en) and `polish-layout`: fail on some runs of either version. `grouped-review` read the list between saving a remembered type and pricing the list again; the test now waits for the prices. With that, both languages pass on the runner ([run](https://github.com/Vkuparin/korikone/actions/runs/51205437342)).
 - Focused checks for each fix are listed in [B8](tasks/0.12.0.md#b8-bugfix-and-uiux-pass-review-of-v0117).
 - Electron used temporary development data and local fixtures. No live AI or retailer requests were made.
 
@@ -40,4 +40,7 @@ List, week plan and messages:
 
 ## Installer
 
-Built from this version; size and checksum are added after the build.
+- `Korikone-0.11.8-x64-setup.exe`, 152,627,111 bytes.
+- SHA-256 `c3aa710d91e63684d4f00f1f41e2dcb7b824bd7e1c78ac3b60c1c4bb0df37777`.
+- Checksum file `SHA256SUMS-0.11.8.txt`.
+- Built from edb6134; later commits in this release change one UI test and this page only. The packaged app launched with temporary development data, reported v0.11.8 and imported a receipt with local OCR. Clean-machine installation remains open.
